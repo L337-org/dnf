@@ -30,7 +30,7 @@ jobs:
       # users have to rely on if the key is ever replaced.
       - name: Each supported distribution imports it, and removes it
         run: |
-          for image in fedora:latest quay.io/centos/centos:stream10; do
+          for image in quay.io/fedora/fedora:latest quay.io/centos/centos:stream10; do
             echo "== $image"
             docker run --rm "$image" bash -euo pipefail -c '
               held() { rpm -q gpg-pubkey --qf "%{name}-%{version}-%{release} %{summary}\n" | awk "/L337.org RPM signing key/ { print \$1 }"; }

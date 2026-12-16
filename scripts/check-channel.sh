@@ -4,7 +4,7 @@
 #
 # Usage: scripts/check-channel.sh <image> [<site directory>]
 #
-# The image is a distribution's, such as fedora:latest.  It checks https://dnf.l337.org/, or a site
+# The image is a distribution's, such as quay.io/fedora/fedora:latest.  It checks https://dnf.l337.org/, or a site
 # directory if one is given.  Each of packages/ and testing/ gets a new container, so a package in
 # both is installed from each.  Needs docker.
 

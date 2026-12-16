@@ -11,12 +11,12 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 images=("$@")
-((${#images[@]})) || images=(fedora:latest quay.io/centos/centos:stream10)
+((${#images[@]})) || images=(quay.io/fedora/fedora:latest quay.io/centos/centos:stream10)
 # Left for the system to clear: its packages and keys are throwaway ones.
 work="$(mktemp -d)"
 
 echo "== building and refusing"
-docker run --rm --interactive --volume "$here/..:/repo:ro" --volume "$work:/w" ubuntu:26.04 bash -euo pipefail -s <<'INSIDE'
+docker run --rm --interactive --volume "$here/..:/repo:ro" --volume "$work:/w" public.ecr.aws/ubuntu/ubuntu:26.04 bash -euo pipefail -s <<'INSIDE'
   export DEBIAN_FRONTEND=noninteractive LC_ALL=C
   { apt-get update && apt-get install -y createrepo-c gnupg rpm zstd; } >/tmp/apt.log 2>&1 || { tail -20 /tmp/apt.log; exit 1; }
   failures=0
