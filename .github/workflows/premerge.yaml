@@ -120,6 +120,31 @@ jobs:
           scripts/check-images.sh
           scripts/test-check-images.sh
 
+  artifact:
+    # Asks GitHub's real service, which is undocumented, so a change to it is found here first.
+    runs-on: [ubuntu-latest]
+    name: An uploaded artifact is waited for
+    timeout-minutes: 15
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The wait behaves
+        run: node --test scripts/test-wait-for-artifact.cjs
+
+      - name: Upload an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wait-for-artifact
+          path: README.md
+          retention-days: 1
+
+      - name: Wait for it
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            await require('./scripts/wait-for-artifact.cjs')({ core, name: 'wait-for-artifact' })
+
   channel:
     runs-on: [ubuntu-latest]
     name: A signed repository installs on each distribution

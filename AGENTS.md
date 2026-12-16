@@ -30,8 +30,8 @@ them; this repository signs only the index.
 ## Conventions
 
 - Each `scripts/test-*` is the tests for the script it is named after, except `test-channel.sh`, which
-  tests `build-site.sh`, `sign-index.sh` and `check-channel.sh` together. That one needs docker; the
-  Python ones need PyYAML.
+  tests `build-site.sh`, `sign-index.sh` and `check-channel.sh` together. That one needs docker, the
+  Python ones need PyYAML, and the `.cjs` one runs with `node --test`.
 - Python is checked with `ruff` and `mypy --strict`, at the versions in `requirements-dev.txt`.
 - No script deletes a directory, or forces a delete, because a path that is ever wrong would take
   something else with it. This is the maintainer's decision. One that needs an empty directory

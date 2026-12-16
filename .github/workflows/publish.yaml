@@ -120,7 +120,8 @@ jobs:
     name: Publish and check
     needs: [sign]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Three steps below can each wait ten minutes.
+    timeout-minutes: 40
     permissions:
       contents: read
       pages: write
@@ -148,6 +149,13 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: build/site
+
+      # The next step looks for it once, and fails if GitHub does not list it yet.
+      - name: Wait until GitHub lists the package
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            await require('./scripts/wait-for-artifact.cjs')({ core, name: 'github-pages' })
 
       - name: Publish it
         id: deploy

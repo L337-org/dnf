@@ -25,6 +25,13 @@ hand.  Read this before changing `publish.yaml`, `repos.yaml`, `site/*.repo` or 
 - **It needs rpm 6.**  Ubuntu 24.04's older rpm does not see the signatures rpm 6 makes, and reports
   those packages as unsigned.
 - **`files.txt` lists the site**, so that a file removed from it is noticed and stops being served.
+- **It waits for GitHub to list the packaged site.**  `deploy-pages` looks for it once, and
+  [can be too early](https://github.com/actions/deploy-pages/issues/451).  `wait-for-artifact.cjs`
+  asks the same internal service first, for up to ten minutes, because the public API's list can
+  differ.  A fixed wait was rejected: no length is known to be enough, and it delays every publish.
+- **If `publish` fails, start a new run instead of re-running the job.**  Re-running it uploads a
+  second package of the same name, and `deploy-pages` refuses to choose between them.
+- **A failed run is posted to Slack**, including one that a project's release started.
 - **`publish.yaml` uses nothing from `L337-org/github-workflows`**, and every action in it is at a
   commit SHA, so nothing can change what runs near the key without a pull request here.
   `check-publishing.py` enforces it.
