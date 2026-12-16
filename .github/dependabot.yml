@@ -1,0 +1,13 @@
+# Third-party actions are pinned to commit SHAs, which the action-pins check enforces, so
+# Dependabot is what keeps them current: it bumps the SHA and its trailing version comment.
+version: 2
+
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns:
+          - "*"

@@ -1,0 +1,45 @@
+name: 'Published key check'
+
+# Every RPM this organisation releases is refused where signatures are enforced if the key cannot
+# be fetched, and nobody here would notice, so the address is checked daily.
+on:
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: published-key
+  cancel-in-progress: false
+
+jobs:
+  published-key:
+    name: The published key can be trusted as documented
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The address serves this key
+        run: scripts/check-published-key.sh
+
+      # The README's commands, on each supported distribution, the removal included: it is what
+      # users have to rely on if the key is ever replaced.
+      - name: Each supported distribution imports it, and removes it
+        run: |
+          for image in fedora:latest quay.io/centos/centos:stream10; do
+            echo "== $image"
+            docker run --rm "$image" bash -euo pipefail -c '
+              held() { rpm -q gpg-pubkey --qf "%{name}-%{version}-%{release} %{summary}\n" | awk "/L337.org RPM signing key/ { print \$1 }"; }
+              rpm --import https://dnf.l337.org/l337-rpm.asc
+              key="$(held)"
+              [ -n "$key" ] || { echo "::error::the key was imported, but rpm does not list it" >&2; exit 1; }
+              echo "imported as $key"
+              rpm -e $key
+              [ -z "$(held || true)" ] || { echo "::error::the documented command left the key in place" >&2; exit 1; }
+              echo "removed"
+            '
+          done
