@@ -35,7 +35,7 @@ jobs:
             docker run --rm "$image" bash -euo pipefail -c '
               held() { rpm -q gpg-pubkey --qf "%{name}-%{version}-%{release} %{summary}\n" | awk "/L337.org RPM signing key/ { print \$1 }"; }
               rpm --import https://dnf.l337.org/l337-rpm.asc
-              key="$(held)"
+              key="$(held || true)"
               [ -n "$key" ] || { echo "::error::the key was imported, but rpm does not list it" >&2; exit 1; }
               echo "imported as $key"
               rpm -e $key

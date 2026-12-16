@@ -1,7 +1,8 @@
 name: 'Publish the site'
 
 # Publishes site/ to https://dnf.l337.org/, then checks that the key's address serves the key held
-# here.  The github-pages environment allows only main, so no other branch can publish.
+# here.  The github-pages environment must allow only main, because this can be started by hand on
+# any branch, and the environment is what stops another branch publishing.
 on:
   push:
     branches: [main]

@@ -11,6 +11,8 @@ set -euo pipefail
 
 root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 key="$root/site/l337-rpm.asc"
+# Users remove an old copy by this name, so a replacement has to carry it too.
+readonly NAME="L337.org RPM signing key"
 documents=(README.md site/index.html architecture/signing-key.md)
 
 fail() {
@@ -39,17 +41,23 @@ fi
 [ "$(grep -c '^pub:' <<<"$listing")" = 1 ] || fail "$key must hold exactly one key"
 fingerprint="$(awk -F: '$1 == "fpr" { print $10; exit }' <<<"$listing")"
 
-# Fields of a record: 2 validity, r for revoked; 7 expiry, empty for none; 12 what it may do, in
-# lower case for the key itself.
-IFS=: read -r _ validity _ _ _ _ expiry _ _ _ _ uses _ <<<"$(grep '^pub:' <<<"$listing")"
+name="$(awk -F: '$1 == "uid" { print $10 }' <<<"$listing" | paste -sd ',' -)"
+[ "$name" = "$NAME" ] || fail "$fingerprint is named '$name', not '$NAME'"
+
+# Fields of a record: 2 validity, r for revoked; 3 size; 4 algorithm, 1 for RSA; 7 expiry, empty
+# for none; 12 what it may do, in lower case for the key itself.
+IFS=: read -r _ validity size algorithm _ _ expiry _ _ _ _ uses _ <<<"$(grep '^pub:' <<<"$listing")"
 [ "$validity" != r ] || fail "$fingerprint is revoked"
 [ -z "$expiry" ] || fail "$fingerprint expires, which would break every user's installs on that date"
 [[ "$uses" != *s* ]] || fail "$fingerprint can sign by itself, but only its subkeys should"
 
-signers="$(awk -F: '$1 == "sub" && $2 != "r" && $12 ~ /s/ { print $7 "." }' <<<"$listing")"
+[ "$algorithm:$size" = 1:4096 ] || fail "$fingerprint is not RSA 4096"
+
+signers="$(awk -F: '$1 == "sub" && $2 != "r" && $12 ~ /s/ { print $4 ":" $3 ":" $7 }' <<<"$listing")"
 [ "$(grep -c . <<<"$signers")" = 1 ] ||
   fail "$fingerprint must have exactly one signing subkey that is not revoked"
-[ "$signers" = . ] || fail "$fingerprint's signing subkey expires, which would break every user's installs on that date"
+[ "${signers##*:}" = "" ] || fail "$fingerprint's signing subkey expires, which would break every user's installs on that date"
+[ "$signers" = 1:4096: ] || fail "$fingerprint's signing subkey is not RSA 4096"
 
 for document in "${documents[@]}"; do
   # Every fingerprint in the file, so one left behind when the key is replaced is found.
@@ -58,4 +66,4 @@ for document in "${documents[@]}"; do
     fail "$document gives the fingerprint ${given:-of no key}, but the key's is $fingerprint"
 done
 
-echo "check-key: $fingerprint is a public key with one signing subkey and no expiry, and is the one documented"
+echo "check-key: $fingerprint is the public key documented, of the right shape"

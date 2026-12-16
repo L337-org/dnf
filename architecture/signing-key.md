@@ -8,26 +8,29 @@ built as it is, and the steps for changing it.  Read this before changing `site/
 - **A main key that only certifies, and a signing subkey.**  Every project that releases an RPM
   holds the subkey, so a leak of it has to be survivable.  Whoever has the subkey can sign packages
   until it is revoked, but cannot issue another, change the key, or stop it being revoked.
-- **No expiry.**  Both supported rpm versions refuse a package signed after the expiry in the copy
-  of the key they hold.  Extending the expiry does not reach them, and rpm 4.19 keeps its old copy
+- **No expiry.**  rpm refuses a package signed after the expiry in the copy
+  of the key it holds.  Extending the expiry does not reach it, and rpm 4.19 keeps its old copy
   even when the extended key is imported.
-- **RSA rather than Ed25519.**  Both work on the supported distributions.  RSA is the type older
-  tools accept too.
-- **Not the apt repository's key.**  That one is available only to the `main` branch of one
-  repository.  This one has to be held by every project that signs.
+- **RSA rather than Ed25519.**  RSA is the type older tools accept too.
+- **Not the apt repository's key.**  This one has to be held by every project that signs, and the
+  apt key must not be.
 
 ## Working with the main key
 
 Always in an empty folder of its own, never in `~/.gnupg`, so that it is gone from the machine
-afterwards and no command can pick up another key.  Save `l337-rpm-primary-SECRET.asc` from the
-backup into the folder, then:
+afterwards and no command can pick up another key.  Make the folder:
 
     mkdir -m 700 ~/l337-rpm-key && cd ~/l337-rpm-key
     export GNUPGHOME=$PWD/home && mkdir -m 700 $GNUPGHOME
+
+Save `l337-rpm-primary-SECRET.asc` from the backup into it, then:
+
     gpg --import l337-rpm-primary-SECRET.asc
     FPR=EF5168F5D9AB5735E38F9B6F4CE42875C620DEEF
 
-When finished, and once any new backup has been opened to check it:
+When finished, delete the folder.  **If the key was changed, store the new backup first**, in both
+places the [README](../README.md#the-signing-key) names, and open each copy to check it: the folder
+holds the only other one.
 
     gpgconf --kill all; unset GNUPGHOME; cd ~ && rm -rf ~/l337-rpm-key
 
@@ -50,7 +53,8 @@ When it has leaked, or may have.
    - **Superseded** leaves those packages installing.
 3. Add the new one: `gpg --quick-add-key $FPR rsa4096 sign never`.
 4. Back up the main key again, since the backup does not hold the new subkey:
-   `gpg --armor --export-secret-keys $FPR > l337-rpm-primary-SECRET.asc`.
+   `gpg --armor --export-secret-keys $FPR > l337-rpm-primary-SECRET.asc`.  Store it in both
+   places now, in place of the old one.
 5. Export the public key, `gpg --armor --export $FPR > l337-rpm.asc`, and open a pull request here
    that replaces `site/l337-rpm.asc` with it.
 6. Once it is published, give the new subkey to every project that holds the old one.  To find
@@ -65,8 +69,15 @@ The fingerprint does not change, because it is the main key's.
 
 When the main key itself has leaked, or every backup of it is lost.
 
-1. Create a new key of the same shape, with the same name, since users remove the old copy by its
-   name.  The premerge checks refuse any other shape.
+1. Create a new key with the same name, since users remove the old copy by its name, and store its
+   backup and revocation certificate in both places.  In an empty folder as above:
+
+       gpg --batch --passphrase '' --quick-gen-key "L337.org RPM signing key" rsa4096 cert never
+       FPR=$(gpg --with-colons -k | awk -F: '/^fpr/{print $10; exit}')
+       gpg --batch --passphrase '' --quick-add-key $FPR rsa4096 sign never
+       gpg --armor --export $FPR > l337-rpm.asc
+       gpg --armor --export-secret-keys $FPR > l337-rpm-primary-SECRET.asc
+       cp $GNUPGHOME/openpgp-revocs.d/$FPR.rev l337-rpm-revocation.asc
 2. Make a revoked copy of the old key, and add it as `site/l337-rpm-revoked.asc`, so anyone holding
    a package it signed can see that it was revoked.  Import the old public key and
    `l337-rpm-revocation.asc` into an empty folder as above, then export the key.  gpg writes a colon

@@ -24,8 +24,7 @@ project's RPM packages, and the instructions for trusting it. It has no applicat
 
 ## Conventions
 
-- `scripts/test-check-key.sh` is the tests for `scripts/check-key.sh`, run by `premerge.yaml`. It
-  needs bash and gpg.
+- Each `scripts/test-*.sh` is the tests for the script it is named after. They need bash and gpg.
 - Bash scripts run under `set -euo pipefail` and pass `shellcheck`. Comments carry the reason for a
   non-obvious step.
 - Every third-party action is pinned to a commit SHA, and `L337-org/github-workflows` to its

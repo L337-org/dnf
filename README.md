@@ -62,6 +62,5 @@ How the maintainer replaces or revokes it is in
 
 ## How the site is published
 
-`.github/workflows/publish.yaml` publishes `site/` when it changes on `main`, then checks that the
-address serves the key this repository holds.  `.github/workflows/published-key.yaml` repeats that
-check daily, and imports the key from its address on each supported distribution.
+`.github/workflows/publish.yaml` publishes `site/` from `main`.  It and
+`.github/workflows/published-key.yaml` check what the address serves.

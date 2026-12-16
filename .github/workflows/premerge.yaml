@@ -19,7 +19,8 @@ jobs:
     # The one file here that can harm anyone, so it is checked before it can be published.
     runs-on: [ubuntu-latest]
     name: The signing key is the one documented
-    timeout-minutes: 5
+    # The tests make a dozen RSA keys, which takes a minute or two on a slow machine.
+    timeout-minutes: 15
     steps:
       - name: Check out source repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,6 +30,9 @@ jobs:
 
       - name: That check refuses what it should
         run: scripts/test-check-key.sh
+
+      - name: The check of the published key behaves
+        run: scripts/test-check-published-key.sh
 
   shellcheck-run:
     runs-on: [ubuntu-latest]
