@@ -91,4 +91,13 @@ lay_out subends "$subends"
 run_gpg --armor --export "$subends" >"$work/subends/site/l337-rpm.asc"
 expect "a signing subkey that expires" "subkey expires" "$work/subends"
 
+revoked="$(make_key revoked cert never)"
+run_gpg --quick-add-key "$revoked" ed25519 sign never
+# gpg starts the certificate with a colon, so that it cannot be imported by accident.
+sed 's/^:-----/-----/' "$GNUPGHOME/openpgp-revocs.d/$revoked.rev" >"$work/revocation.asc"
+run_gpg --import "$work/revocation.asc"
+lay_out revoked "$revoked"
+run_gpg --armor --export "$revoked" >"$work/revoked/site/l337-rpm.asc"
+expect "a revoked key" "$revoked is revoked" "$work/revoked"
+
 [ "$failures" = 0 ] || { echo "$failures failed" >&2; exit 1; }

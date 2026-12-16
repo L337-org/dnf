@@ -1,2 +1,6 @@
 # Claude Code: project settings are shared; personal overrides are not
 .claude/settings.local.json
+
+# The public key is published from here.  A machine whose own ignore rules cover *.asc, to keep
+# secret keys out of git, would otherwise leave it out of a commit without saying so.
+!site/l337-rpm.asc
