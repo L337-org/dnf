@@ -89,7 +89,7 @@ docker run --rm --interactive --volume "$here/..:/repo:ro" --volume "$work:/w" p
   for directory in packages testing; do
     expect "$directory's index is the same each time" 0 "" cmp "/w/old/$directory/repodata/repomd.xml" "/w/again/$directory/repodata/repomd.xml"
   done
-  expect "a removed file changes the list of files" 1 "differ" cmp /w/old/files.txt /w/again/files.txt
+  expect "a different set of files changes the list of them" 1 "differ" cmp /w/old/files.txt /w/again/files.txt
   mkdir /tmp/older
   printf '#!/bin/sh\necho "RPM version 4.18.2"\n' >/tmp/older/rpm
   chmod +x /tmp/older/rpm

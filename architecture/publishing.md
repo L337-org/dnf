@@ -77,8 +77,8 @@ environments allow `main` alone and no workflow here takes inputs when dispatche
 each distribution's own dnf.  It takes the place of a pretend dnf, whose idea of a bad signature would
 only be ours.  The pull request checks also collect and index the real packages.
 
-No check takes an image from Docker Hub, which has refused GitHub's runners: the daily checks would
-then report a fault in a repository that works.  Fedora and CentOS publish their own on quay.io, and
+Take no check's image from Docker Hub.  It can refuse a runner that has not signed in, and the daily
+checks would then report a fault in a repository that works.  Fedora and CentOS publish their own on quay.io, and
 Ubuntu on Amazon's public registry.
 
 Upgrading a project's package, and what its scripts do then, is tested by that project.
