@@ -2,7 +2,7 @@ name: 'Channel install check'
 
 # Installs every published package on a clean system of each supported distribution, with the
 # commands the README gives.  No pull request could cause some of what this finds, such as a new
-# version of dnf that refuses our packages.
+# version of dnf that refuses our packages, or a change to the GitHub service publishing waits on.
 on:
   schedule:
     - cron: '7 6 * * *'
@@ -35,14 +35,37 @@ jobs:
       - name: Every package installs as documented
         run: scripts/check-channel.sh ${{ matrix.image }}
 
+  artifact:
+    # Publishing waits on a GitHub service that is undocumented, so it can change without notice.
+    # This finds out before a release does.
+    name: An uploaded artifact is still waited for
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Upload an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wait-for-artifact
+          path: README.md
+          retention-days: 1
+
+      - name: Wait for it
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            await require('./scripts/wait-for-artifact.cjs')({ core, name: 'wait-for-artifact' })
+
   report-cancelled-as-failure:
     name: Report a cancelled run as a failure
-    needs: [install]
-    if: always() && needs.install.result == 'cancelled'
+    needs: [install, artifact]
+    if: always() && contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Fail the run
         run: |
-          echo "::error::The install job was cancelled, which is how one that outlasts its timeout ends" >&2
+          echo "::error::A job was cancelled, which is how one that outlasts its timeout ends" >&2
           exit 1

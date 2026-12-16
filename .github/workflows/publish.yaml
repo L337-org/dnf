@@ -120,7 +120,8 @@ jobs:
     name: Publish and check
     needs: [sign]
     runs-on: ubuntu-latest
-    # Three steps below can each wait ten minutes.
+    # Has to cover three waits: wait-for-artifact.cjs, deploy-pages' own timeout, and
+    # compare-live.sh --wait.
     timeout-minutes: 40
     permissions:
       contents: read

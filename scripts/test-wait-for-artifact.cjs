@@ -40,6 +40,7 @@ test('an artifact already listed is not waited for', async () => {
   assert.equal(failure, undefined)
   assert.equal(clock, 0)
   assert.equal(asked[0].url, 'https://results.test/twirp/github.actions.results.api.v1.ArtifactService/ListArtifacts')
+  assert.ok(asked[0].signal instanceof AbortSignal, 'a request that hangs must be given up')
   assert.equal(asked[0].headers.Authorization, `Bearer ${TOKEN}`)
   assert.deepEqual(JSON.parse(asked[0].body), {
     workflow_run_backend_id: 'the-run',
@@ -78,6 +79,8 @@ test('a missing or changed token is named, and never shown', async () => {
   for (const [token, said] of [
     [undefined, /is not set; run this from actions\/github-script/],
     ['not-a-token', /is not a token with scopes/],
+    // What a parser's message would quote is the decoded text, not the token.
+    [`h.${Buffer.from('hidden-text').toString('base64url')}.s`, /^wait-for-artifact: ACTIONS_RUNTIME_TOKEN is not a token with scopes, so GitHub has changed it$/],
     [tokenWith('Actions.Other'), /has no Actions.Results scope/],
   ]) {
     const { asked, failure } = await run([listing('github-pages')], { ...address, ACTIONS_RUNTIME_TOKEN: token })

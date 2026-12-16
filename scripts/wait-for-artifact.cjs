@@ -5,6 +5,11 @@
 // @actions/artifact, so this asks the same one: the public REST API has a list of its own, which
 // can hold the artifact while this one does not.
 //
+// The service is undocumented.  The question, and how the run and job are read from the token, are
+// those of @actions/artifact 2.1.8, which deploy-pages v5.0.1 is built with:
+// listArtifactsInternal in its internal/find/list-artifacts, and getBackendIdsFromToken in its
+// internal/shared/util.
+//
 // GitHub gives an action, but not a `run:` step, the address and token this needs, so call it from
 // actions/github-script:
 //

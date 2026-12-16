@@ -121,7 +121,8 @@ jobs:
           scripts/test-check-images.sh
 
   artifact:
-    # Asks GitHub's real service, which is undocumented, so a change to it is found here first.
+    # Asks GitHub's real service.  channel-install.yaml does too, on a schedule, because the service
+    # can change when nothing here does.
     runs-on: [ubuntu-latest]
     name: An uploaded artifact is waited for
     timeout-minutes: 15
