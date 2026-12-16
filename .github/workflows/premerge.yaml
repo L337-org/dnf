@@ -115,6 +115,11 @@ jobs:
       - name: Comparing with the published site
         run: scripts/test-compare-live.sh
 
+      - name: No image comes from Docker Hub
+        run: |
+          scripts/check-images.sh
+          scripts/test-check-images.sh
+
   channel:
     runs-on: [ubuntu-latest]
     name: A signed repository installs on each distribution

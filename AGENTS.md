@@ -34,9 +34,9 @@ them; this repository signs only the index.
   Python ones need PyYAML.
 - Python is checked with `ruff` and `mypy --strict`, at the versions in `requirements-dev.txt`.
 - No script deletes a directory, or forces a delete, because a path that is ever wrong would take
-  something else with it. This is the maintainer's decision. One that needs an empty directory refuses a used
-  one, and temporary directories are left for the system to clear. A secret written to a file is
-  deleted by that file's name.
+  something else with it. This is the maintainer's decision. One that needs an empty directory
+  refuses a used one, and temporary directories are left for the system to clear. A secret written to
+  a file is deleted by that file's name.
 - Bash scripts run under `set -euo pipefail` and pass `shellcheck`. Comments carry the reason for a
   non-obvious step.
 - Every third-party action is pinned to a commit SHA, and `L337-org/github-workflows` to its
