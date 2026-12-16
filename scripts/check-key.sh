@@ -28,7 +28,8 @@ fi
 
 GNUPGHOME="$(mktemp -d)"
 export GNUPGHOME
-trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
+# Left for the system to clear: it is small, and holds nothing secret.
+trap 'gpgconf --kill all >/dev/null 2>&1 || true' EXIT
 chmod 700 "$GNUPGHOME"
 
 listing="$(gpg --batch --with-colons --show-keys "$key" 2>"$GNUPGHOME/log")" ||

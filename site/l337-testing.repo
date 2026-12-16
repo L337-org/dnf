@@ -1,0 +1,9 @@
+[l337-testing]
+name=L337-org pre-releases
+baseurl=https://dnf.l337.org/testing/
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://dnf.l337.org/l337-rpm.asc
+metadata_expire=6h
+skip_if_unavailable=1

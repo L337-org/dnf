@@ -1,0 +1,13 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+# pycodestyle, pyflakes, bugbear, bandit, pyupgrade and pydocstyle.
+select = ["E", "F", "B", "S", "UP", "D"]
+
+[lint.per-file-ignores]
+# Tests are made of asserts.
+"scripts/test-*.py" = ["S101"]
+
+[lint.pydocstyle]
+convention = "google"

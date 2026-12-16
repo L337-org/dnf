@@ -13,7 +13,7 @@ readonly URL=https://dnf.l337.org/l337-rpm.asc
 readonly ATTEMPTS=11 WAIT=30
 key="$(cd "$(dirname "$0")/.." && pwd)/site/l337-rpm.asc"
 served="$(mktemp)"
-trap 'rm -f "$served"' EXIT
+trap 'rm -- "$served"' EXIT
 
 for ((attempt = 1; attempt <= ATTEMPTS; attempt++)); do
   # https alone, redirects included, so the key is never taken from an unprotected connection.

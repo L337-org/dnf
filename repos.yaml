@@ -1,0 +1,10 @@
+# The projects whose releases feed the repository.  From each, a publish takes the newest
+# keep_last_n full releases that carry an .rpm into packages/, and the newest keep_last_n_testing
+# releases marked pre-release into testing/.  Older ones stay on each project's Releases page.
+#
+# Both numbers are optional, and scripts/collect-rpms.py holds the defaults.
+#
+# Add a project only once it has published a signed .rpm, as a full release or a pre-release:
+# one that yields none stops every publish, so that a fault at GitHub cannot remove its packages.
+repos:
+  - repo: L337-org/johomu

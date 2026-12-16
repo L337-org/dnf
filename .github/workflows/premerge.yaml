@@ -66,3 +66,88 @@ jobs:
 
       - name: Every action is pinned
         uses: L337-org/github-workflows/actions/action-pins@v2
+
+      - name: The publishing workflow is closed to others
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-yaml
+          python3 scripts/check-publishing.py
+
+  python-run:
+    runs-on: [ubuntu-latest]
+    name: Run ruff and mypy
+    timeout-minutes: 10
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the checkers
+        run: pip install -r requirements-dev.txt
+
+      - name: Run ruff
+        run: ruff check . && ruff format --check .
+
+      # One at a time, because a script's name is not a module name.
+      - name: Run mypy
+        run: for script in scripts/*.py; do mypy --strict "$script"; done
+
+  scripts:
+    runs-on: [ubuntu-latest]
+    name: The scripts behave
+    timeout-minutes: 10
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install PyYAML
+        run: sudo apt-get update && sudo apt-get install -y python3-yaml
+
+      - name: Collecting packages
+        run: python3 scripts/test-collect-rpms.py
+
+      - name: The check of the publishing workflow
+        run: python3 scripts/test-check-publishing.py
+
+      - name: Comparing with the published site
+        run: scripts/test-compare-live.sh
+
+      - name: No image comes from Docker Hub
+        run: |
+          scripts/check-images.sh
+          scripts/test-check-images.sh
+
+  channel:
+    runs-on: [ubuntu-latest]
+    name: A signed repository installs on each distribution
+    timeout-minutes: 20
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build, sign, install and upgrade throwaway packages
+        run: scripts/test-channel.sh
+
+  dry-run:
+    # The publishing workflow's first job, on the real releases, without publishing.
+    runs-on: [ubuntu-latest]
+    name: The real packages are collected and indexed
+    timeout-minutes: 15
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the tools
+        run: sudo apt-get update && sudo apt-get install -y createrepo-c python3-yaml rpm zstd
+
+      - name: Collect, check and index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir build
+          cp -R site build/site
+          python3 scripts/collect-rpms.py --repos-config repos.yaml --dest build/site
+          scripts/build-site.sh build/site

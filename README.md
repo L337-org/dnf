@@ -1,24 +1,46 @@
 # L337-org RPM packages
 
-This repository owns <https://dnf.l337.org/>, which publishes the key that signs every
-[L337-org](https://github.com/L337-org) project's RPM packages.
+This repository owns <https://dnf.l337.org/>, the dnf repository for every
+[L337-org](https://github.com/L337-org) project that releases an RPM, and the key that signs it.
+It supports the current Fedora and Enterprise Linux 10.
 
-## Trusting the key
+## Installing from the repository
 
-One key signs every project's packages, so this is done once:
+Add it once, then install any project by name:
 
-    sudo rpm --import https://dnf.l337.org/l337-rpm.asc
+    sudo curl -fsSLo /etc/yum.repos.d/l337.repo https://dnf.l337.org/l337.repo
+    sudo dnf install johomu
 
-To check the key before trusting it, download it and compare its fingerprint with the one below,
-which is also in the [organisation's profile](https://github.com/L337-org):
+The first time, dnf shows the signing key and asks whether to trust it.  Compare the fingerprint it
+shows with [the one below](#the-signing-key), which is also in the
+[organisation's profile](https://github.com/L337-org).  After that, `sudo dnf upgrade` brings new
+releases with everything else.
+
+- **Both signatures are checked**: each package's, and the index's, which lists the packages.
+- **A new release can take a few hours to be offered**, because dnf keeps its copy of the index for
+  a while.  `sudo dnf upgrade --refresh` looks now.
+- **If this repository cannot be used, dnf carries on without it**, with a warning, so a fault here
+  does not stop your system's own updates.
+
+### Pre-releases
+
+To take release candidates as well, add the testing repository beside the main one:
+
+    sudo curl -fsSLo /etc/yum.repos.d/l337-testing.repo https://dnf.l337.org/l337-testing.repo
+
+dnf takes the highest version across both, and a pre-release is lower than its final release, so
+the final release replaces it.  A project that has only published pre-releases is only there.
+Deleting that file stops further pre-releases, and leaves one already installed in place until a
+newer full release.
+
+## Installing a downloaded package
+
+A package from a project's Releases page needs the key imported first.  To check the key before
+trusting it, download it and compare its fingerprint:
 
     curl -fsSLO https://dnf.l337.org/l337-rpm.asc
     gpg --show-keys l337-rpm.asc
-
-## Installing a package
-
-With the key imported, and a package downloaded from its project's Releases page:
-
+    sudo rpm --import l337-rpm.asc
     sudo dnf install --setopt=localpkg_gpgcheck=1 ./package.rpm
 
 **The option matters.**  Without it, dnf may install a local file without checking its signature,
@@ -37,8 +59,9 @@ for `signatures OK`, because an unsigned package is reported as `digests OK`.
 
 - **The main key is kept offline.**  It only certifies, so it signs no package.  Its backup, with
   its revocation certificate, is in the maintainer's password manager and in a second, offline copy.
-- **A subkey signs the packages.**  Each project that releases an RPM holds it, in an environment
-  only its release tags can use.
+- **A subkey signs the packages and this repository's index.**  Each project that releases an RPM
+  holds it, in an environment only its release tags can use.  This repository holds it too, in
+  one that must be limited to its `main`.
   [How a project is given it](https://github.com/L337-org/github-workflows#signing-an-rpm) is
   described with the action that signs.
 - **It does not expire, on purpose.**  On the day a key expires, every user's system starts
@@ -60,7 +83,24 @@ rpm warn that removing a key this way is deprecated, and still do it.
 How the maintainer replaces or revokes it is in
 [architecture/signing-key.md](architecture/signing-key.md).
 
+## Adding a project
+
+1. Make its release workflow [sign its packages](https://github.com/L337-org/github-workflows#signing-an-rpm)
+   and attach them to the GitHub release.  One marked pre-release goes to the testing repository,
+   and any other to the main one.
+2. Once it has released one, add it to `repos.yaml` here.
+3. To have each release published at once, share the organisation's secrets
+   `PUBLISH_ARTEFACT_APP_ID` and `PUBLISH_ARTEFACT_PRIVATE_KEY` with it, and
+   [start this repository's `publish.yaml`](https://github.com/L337-org/github-workflows#starting-a-pulling-repositorys-workflow)
+   from the step that attaches them.  Without that, a release waits for the schedule, which GitHub
+   can run many hours late.
+
 ## How the site is published
 
-`.github/workflows/publish.yaml` publishes `site/` from `main`.  It and
-`.github/workflows/published-key.yaml` check what the address serves.
+`.github/workflows/publish.yaml` collects the packages, refuses any not signed by the key, builds
+the index, signs it, and publishes the result.  It runs when a project's release starts it, when
+`main` changes, and on a schedule.  Two more check what the address serves, on schedules of their own:
+`channel-install.yaml` installs every package, and `published-key.yaml` imports the key.
+
+Why it works this way, and what has to be set up for it, is in
+[architecture/publishing.md](architecture/publishing.md).
