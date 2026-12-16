@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L337 RPM packages</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; color: #111; background: #fff; }
+  code, pre { background: #f0f0f0; padding: 0.15em 0.4em; border-radius: 3px; }
+  code { overflow-wrap: anywhere; }
+  pre { padding: 0.75em 1em; overflow-x: auto; }
+  pre code { padding: 0; }
+  a { color: #0645ad; }
+</style>
+</head>
+<body>
+<h1>L337 RPM packages</h1>
+<p>
+  One key signs the RPM packages of every <a href="https://github.com/L337-org">L337-org</a>
+  project. Trust it once:
+</p>
+<pre>sudo rpm --import https://dnf.l337.org/l337-rpm.asc</pre>
+<p>Its fingerprint is:</p>
+<pre>EF5168F5D9AB5735E38F9B6F4CE42875C620DEEF</pre>
+<p>
+  To check it first, <a href="l337-rpm.asc">download the key</a>, run
+  <code>gpg --show-keys l337-rpm.asc</code>, and compare the fingerprint with the one above and the
+  one in the <a href="https://github.com/L337-org">organisation's profile</a>.
+</p>
+<p>Then install a package downloaded from its project's Releases page, with its signature checked:</p>
+<pre>sudo dnf install --setopt=localpkg_gpgcheck=1 ./package.rpm</pre>
+<p>
+  If the key is ever replaced or revoked, your system will not find out by itself. The
+  <a href="https://github.com/L337-org/dnf#when-the-key-is-replaced-or-revoked">README</a> says what
+  to do, and how the key is kept.
+</p>
+</body>
+</html>
