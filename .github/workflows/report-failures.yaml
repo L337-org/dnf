@@ -9,6 +9,7 @@ on:
     workflows:
       - 'Publish the site'
       - 'Published key check'
+      - 'Channel install check'
       - 'Check inbound changes'
       - 'Code review'
       - 'Announce pull requests'

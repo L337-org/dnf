@@ -1,14 +1,21 @@
 name: 'Publish the site'
 
-# Publishes site/ to https://dnf.l337.org/, then checks that the key's address serves the key held
-# here.  The github-pages environment must allow only main, because this can be started by hand on
-# any branch, and the environment is what stops another branch publishing.
+# Builds https://dnf.l337.org/ from site/ and the packages on each project's GitHub releases, and
+# publishes it if that differs from what is served.
+#
+# A project's release starts this through a GitHub App whose token can start a workflow here and
+# do nothing else.  The schedule is for when that fails.  architecture/publishing.md says why it is
+# three jobs, and what each environment must allow.
 on:
   push:
     branches: [main]
     paths:
       - 'site/**'
+      - 'repos.yaml'
+      - 'scripts/**'
       - '.github/workflows/publish.yaml'
+  schedule:
+    - cron: '47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,10 +27,100 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish and check
+  build:
+    # Handles the packages, so it is given no secret.
+    name: Collect, check and index
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the tools
+        run: sudo apt-get update && sudo apt-get install -y createrepo-c python3-yaml rpm zstd
+
+      # Here as well as on the pull request, so a key that fails it is never published.
+      - name: The key is public, of the right shape, and documented
+        run: scripts/check-key.sh
+
+      - name: Collect the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir build
+          cp -R site build/site
+          python3 scripts/collect-rpms.py --repos-config repos.yaml --dest build/site
+
+      - name: Check each package's signature, and index them
+        run: scripts/build-site.sh build/site
+
+      - name: Compare it with what is served
+        id: compare
+        run: |
+          status=0
+          scripts/compare-live.sh build/site || status=$?
+          case "$status" in
+            0) echo "changed=false" >>"$GITHUB_OUTPUT" ;;
+            3) echo "changed=true" >>"$GITHUB_OUTPUT" ;;
+            *) echo "::error::Could not read the published site, so nothing was published" >&2; exit 1 ;;
+          esac
+
+      - name: Keep the site for publishing
+        if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: build/site
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Keep the indexes for signing
+        if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: indexes
+          path: build/site/*/repodata/repomd.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    # The only job given the key.  It handles the two index files and no package.
+    name: Sign the indexes
+    needs: [build]
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: rpm-signing
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the indexes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: indexes
+          path: indexes
+
+      - name: Sign them
+        env:
+          RPM_GPG_PRIVATE_KEY: ${{ secrets.RPM_GPG_PRIVATE_KEY }}
+        run: scripts/sign-index.sh indexes site/l337-rpm.asc
+
+      - name: Keep the signatures for publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signatures
+          path: indexes/*/repodata/repomd.xml.asc
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish and check
+    needs: [sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       pages: write
@@ -35,18 +132,40 @@ jobs:
       - name: Check out source repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Here as well as on the pull request, so a key that fails it is never published.
-      - name: The key is public, of the right shape, and documented
-        run: scripts/check-key.sh
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: build/site
+
+      - name: Add the signatures
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signatures
+          path: build/site
 
       - name: Package the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: site
+          path: build/site
 
       - name: Publish it
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-      - name: The address serves this key
-        run: scripts/check-published-key.sh
+      - name: The address serves it
+        run: scripts/compare-live.sh --wait build/site
+
+  # A job killed by its timeout ends as cancelled, which GitHub notifies nobody of.  Nothing here
+  # cancels a run in progress, so one that was cancelled is worth reporting.
+  report-cancelled-as-failure:
+    name: Report a cancelled run as a failure
+    needs: [build, sign, publish]
+    if: always() && contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail the run
+        run: |
+          echo "::error::A job was cancelled, which is how one that outlasts its timeout ends" >&2
+          exit 1

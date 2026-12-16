@@ -5,8 +5,8 @@ built as it is, and the steps for changing it.  Read this before changing `site/
 
 ## Why it is built this way
 
-- **A main key that only certifies, and a signing subkey.**  Every project that releases an RPM
-  holds the subkey, so a leak of it has to be survivable.  Whoever has the subkey can sign packages
+- **A main key that only certifies, and a signing subkey.**  Every project that releases an RPM,
+  and this repository, holds the subkey, so a leak of it has to be survivable.  Whoever has the subkey can sign packages
   until it is revoked, but cannot issue another, change the key, or stop it being revoked.
 - **No expiry.**  rpm refuses a package signed after the expiry in the copy
   of the key it holds.  Extending the expiry does not reach it, and rpm 4.19 keeps its old copy
@@ -41,6 +41,9 @@ With the main key imported as above, and the project's environment and tag rules
 
     gpg --export-secret-subkeys $FPR | base64 | gh secret set RPM_GPG_PRIVATE_KEY -R L337-org/NAME --env rpm-signing
 
+This repository holds it too, as `L337-org/dnf`, to sign the index.  Its `rpm-signing` environment is
+[set up differently](publishing.md#what-has-to-be-set-up).
+
 ## Replacing the subkey
 
 When it has leaked, or may have.
@@ -56,11 +59,16 @@ When it has leaked, or may have.
    `gpg --armor --export-secret-keys $FPR > l337-rpm-primary-SECRET.asc`.  Store it in both
    places now, in place of the old one.
 5. Export the public key, `gpg --armor --export $FPR > l337-rpm.asc`, and open a pull request here
-   that replaces `site/l337-rpm.asc` with it.
-6. Once it is published, give the new subkey to every project that holds the old one.  To find
+   that replaces `site/l337-rpm.asc` with it.  Do not merge it yet.
+6. Give the new subkey to this repository and to every project that holds the old one.  To find
    them, run `gh api repos/L337-org/NAME/environments/rpm-signing/secrets` for each.
-7. After a leak, publish a new release of each project.
-8. Tell users, here and in each project's release notes: until they remove the old copy and import
+7. After a leak, delete the `.rpm` from every release the old subkey signed, because a publish stops
+   at a package the new copy of the key does not accept.  A project left with none stops it too, so
+   remove its entry from `repos.yaml` in the same pull request, until its next release.
+8. Merge the pull request.  The publish checks its own signature against the new copy, so it fails,
+   and changes nothing, if this repository still holds the old subkey.
+9. After a leak, publish a new release of each project, and put its entry back.
+10. Tell users, here and in each project's release notes: until they remove the old copy and import
    the new one, their systems refuse new packages and still accept whatever the leaked subkey signs.
 
 The fingerprint does not change, because it is the main key's.
@@ -87,4 +95,4 @@ When the main key itself has leaked, or every backup of it is lost.
    - the default of `rpm-sign`'s `fingerprint` input in `L337-org/github-workflows`;
    - the organisation's profile, `profile/README.md` in `L337-org/.github`.
 4. Publish the new key as `site/l337-rpm.asc`, in the same pull request as the revoked copy, then
-   follow steps 6 to 8 above.
+   follow steps 6 to 10 above.  Every package the old key signed has to go, as after a leak.

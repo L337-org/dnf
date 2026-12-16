@@ -16,19 +16,22 @@
 <body>
 <h1>L337 RPM packages</h1>
 <p>
-  One key signs the RPM packages of every <a href="https://github.com/L337-org">L337-org</a>
-  project. Trust it once:
+  The dnf repository for <a href="https://github.com/L337-org">L337-org</a> projects, for the current
+  Fedora and Enterprise Linux 10. Add it once, then install any project by name:
 </p>
-<pre>sudo rpm --import https://dnf.l337.org/l337-rpm.asc</pre>
-<p>Its fingerprint is:</p>
+<pre>sudo curl -fsSLo /etc/yum.repos.d/l337.repo https://dnf.l337.org/l337.repo
+sudo dnf install johomu</pre>
+<p>
+  The first time, dnf shows <a href="l337-rpm.asc">the key</a> that signs the packages and asks
+  whether to trust it. Its fingerprint is:
+</p>
 <pre>EF5168F5D9AB5735E38F9B6F4CE42875C620DEEF</pre>
 <p>
-  To check it first, <a href="l337-rpm.asc">download the key</a>, run
-  <code>gpg --show-keys l337-rpm.asc</code>, and compare the fingerprint with the one above and the
-  one in the <a href="https://github.com/L337-org">organisation's profile</a>.
+  Compare that with what dnf shows, and with the one in the
+  <a href="https://github.com/L337-org">organisation's profile</a>.
 </p>
-<p>Then install a package downloaded from its project's Releases page, with its signature checked:</p>
-<pre>sudo dnf install --setopt=localpkg_gpgcheck=1 ./package.rpm</pre>
+<p>To take pre-releases as well:</p>
+<pre>sudo curl -fsSLo /etc/yum.repos.d/l337-testing.repo https://dnf.l337.org/l337-testing.repo</pre>
 <p>
   If the key is ever replaced or revoked, your system will not find out by itself. The
   <a href="https://github.com/L337-org/dnf#when-the-key-is-replaced-or-revoked">README</a> says what

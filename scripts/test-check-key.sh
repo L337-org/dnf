@@ -8,13 +8,12 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 readonly NAME="L337.org RPM signing key"
-# Short, because gpg's agent has a socket in each keyring, and a socket's path has a length limit.
+# Left for the system to clear: its keys are throwaway ones.  Short, because gpg's agent has a socket in each keyring, and a socket's path has a length limit.
 work="$(mktemp -d)"
 stop_agents() {
   for home in "$work"/k/*; do
     GNUPGHOME="$home" gpgconf --kill all >/dev/null 2>&1 || true
   done
-  rm -rf "$work"
 }
 trap stop_agents EXIT
 mkdir "$work/k"
@@ -83,10 +82,10 @@ echo "not a key" >"$work/garbage/site/l337-rpm.asc"
 expect "a file that is not a key" "gpg cannot read" "$work/garbage"
 
 for document in README.md site/index.html architecture/signing-key.md; do
-  variant stale
-  echo "Formerly AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" >>"$work/stale/$document"
-  expect "an old fingerprint left in $document" "$document gives the fingerprint" "$work/stale"
-  rm -rf "$work/stale"
+  stale="stale-$(basename "$document")"
+  variant "$stale"
+  echo "Formerly AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" >>"$work/$stale/$document"
+  expect "an old fingerprint left in $document" "$document gives the fingerprint" "$work/$stale"
 done
 
 # What replacing a leaked subkey produces.  Revoking a subkey can only be done by answering

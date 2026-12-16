@@ -8,15 +8,19 @@ The shared instruction file for this repository. Every assistant reads this one;
 | Before changing | Read |
 |---|---|
 | `site/l337-rpm.asc`, or any fingerprint | [architecture/signing-key.md](architecture/signing-key.md) |
+| `publish.yaml`, `repos.yaml`, `site/*.repo`, or a script they use | [architecture/publishing.md](architecture/publishing.md) |
 
 ## Project Overview
 
-`dnf` owns <https://dnf.l337.org/>, a GitHub Pages site published from `site/` by
-`.github/workflows/publish.yaml`. It serves the public half of the key that signs every L337-org
-project's RPM packages, and the instructions for trusting it. It has no application code.
+`dnf` owns <https://dnf.l337.org/>, a GitHub Pages site built and published by
+`.github/workflows/publish.yaml`. It is the dnf repository for every L337-org project that releases
+an RPM: `packages/` for full releases and `testing/` for pre-releases, beside the static files in
+`site/`. The packages come from the GitHub releases of the projects in `repos.yaml`, which sign
+them; this repository signs only the index.
 
-- **Nothing here is secret, and nothing here signs.** The main key is offline, and each project
-  holds the signing subkey in its own `rpm-signing` environment. Never ask for either.
+- **The signing subkey is a secret of the `rpm-signing` environment**, which only `main` may use,
+  and only the job that signs the index is given it. The main key is offline. Never ask for either.
+- **Nothing published is stored here.** Every publish builds the whole site again.
 - **The key's address is permanent.** Users and package tools refer to
   `https://dnf.l337.org/l337-rpm.asc`, so the file keeps that name and place.
 - **The fingerprint appears in several files**, on purpose, so that someone can compare them.
@@ -24,11 +28,17 @@ project's RPM packages, and the instructions for trusting it. It has no applicat
 
 ## Conventions
 
-- Each `scripts/test-*.sh` is the tests for the script it is named after. They need bash and gpg.
+- Each `scripts/test-*` is the tests for the script it is named after, except `test-channel.sh`, which
+  tests `build-site.sh`, `sign-index.sh` and `check-channel.sh` together. That one needs docker; the
+  Python ones need PyYAML.
+- Python is checked with `ruff` and `mypy --strict`, at the versions in `requirements-dev.txt`.
+- No script deletes a directory, or forces a delete. One that needs an empty directory refuses a used
+  one, and temporary directories are left for the system to clear. A secret written to a file is
+  deleted by that file's name.
 - Bash scripts run under `set -euo pipefail` and pass `shellcheck`. Comments carry the reason for a
   non-obvious step.
 - Every third-party action is pinned to a commit SHA, and `L337-org/github-workflows` to its
-  major-version tag.
+  major-version tag, but `publish.yaml` uses nothing from that repository.
 
 <!-- BEGIN GENERATED -->
 ## Read these when they apply

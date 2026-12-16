@@ -1,0 +1,48 @@
+name: 'Channel install check'
+
+# Installs every published package on a clean system of each supported distribution, with the
+# commands the README gives.  No pull request could cause some of what this finds, such as a new
+# version of dnf that refuses our packages.
+on:
+  schedule:
+    - cron: '7 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: channel-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Install on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Fedora
+            image: fedora:latest
+          - name: CentOS Stream 10
+            image: quay.io/centos/centos:stream10
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Every package installs as documented
+        run: scripts/check-channel.sh ${{ matrix.image }}
+
+  report-cancelled-as-failure:
+    name: Report a cancelled run as a failure
+    needs: [install]
+    if: always() && needs.install.result == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail the run
+        run: |
+          echo "::error::The install job was cancelled, which is how one that outlasts its timeout ends" >&2
+          exit 1

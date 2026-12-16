@@ -8,7 +8,6 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 key="$here/../site/l337-rpm.asc"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
 failures=0
 
