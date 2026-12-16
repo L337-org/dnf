@@ -19,7 +19,7 @@ jobs:
     # The one file here that can harm anyone, so it is checked before it can be published.
     runs-on: [ubuntu-latest]
     name: The signing key is the one documented
-    # The tests make a dozen RSA keys, which takes a minute or two on a slow machine.
+    # Longer than the other jobs, because the tests generate RSA keys, which is slow.
     timeout-minutes: 15
     steps:
       - name: Check out source repository
