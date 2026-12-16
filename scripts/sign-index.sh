@@ -20,7 +20,7 @@ fail() {
   exit 1
 }
 
-[ -n "$secret" ] || fail "RPM_GPG_PRIVATE_KEY is empty; it must be a secret of the rpm-signing environment, which the job must declare"
+[ -n "$secret" ] || fail "RPM_GPG_PRIVATE_KEY is empty; it must be a secret of the publish environment, which the job must declare"
 [ -f "$public" ] || fail "$public does not exist"
 
 work="$(mktemp -d)"

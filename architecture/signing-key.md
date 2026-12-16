@@ -41,8 +41,10 @@ With the main key imported as above, and the project's environment and tag rules
 
     gpg --export-secret-subkeys $FPR | base64 | gh secret set RPM_GPG_PRIVATE_KEY -R L337-org/NAME --env rpm-signing
 
-This repository holds it too, as `L337-org/dnf`, to sign the index.  Its `rpm-signing` environment is
-[set up differently](publishing.md#what-has-to-be-set-up).
+This repository holds it too, to sign the index, in an environment
+[set up differently](publishing.md#what-has-to-be-set-up):
+
+    gpg --export-secret-subkeys $FPR | base64 | gh secret set RPM_GPG_PRIVATE_KEY -R L337-org/dnf --env publish
 
 ## Replacing the subkey
 
@@ -62,6 +64,7 @@ When it has leaked, or may have.
    that replaces `site/l337-rpm.asc` with it.  Do not merge it yet.
 6. Give the new subkey to this repository and to every project that holds the old one.  To find
    them, run `gh api repos/L337-org/NAME/environments/rpm-signing/secrets` for each.
+   This repository's is in `publish`.
 7. After a leak, delete the `.rpm` from every release the old subkey signed, because a publish stops
    at a package the new copy of the key does not accept.  A project left with none stops it too, so
    remove its entry from `repos.yaml` in the same pull request, until its next release.

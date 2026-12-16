@@ -17,7 +17,8 @@ shows with [the one below](#the-signing-key), which is also in the
 releases with everything else.
 
 - **Both signatures are checked**: each package's, and the index's, which lists the packages.
-- **dnf looks for new releases every six hours** at most.  `sudo dnf upgrade --refresh` looks now.
+- **A new release can take a few hours to be offered**, because dnf keeps its copy of the index for
+  a while.  `sudo dnf upgrade --refresh` looks now.
 - **If this repository cannot be used, dnf carries on without it**, with a warning, so a fault here
   does not stop your system's own updates.
 
@@ -59,8 +60,8 @@ for `signatures OK`, because an unsigned package is reported as `digests OK`.
 - **The main key is kept offline.**  It only certifies, so it signs no package.  Its backup, with
   its revocation certificate, is in the maintainer's password manager and in a second, offline copy.
 - **A subkey signs the packages and this repository's index.**  Each project that releases an RPM
-  holds it, in an environment only its release tags can use.  This repository holds it in one only
-  its `main` can use.
+  holds it, in an environment only its release tags can use.  This repository holds it too, in
+  one that must be limited to its `main`.
   [How a project is given it](https://github.com/L337-org/github-workflows#signing-an-rpm) is
   described with the action that signs.
 - **It does not expire, on purpose.**  On the day a key expires, every user's system starts
@@ -98,7 +99,7 @@ How the maintainer replaces or revokes it is in
 
 `.github/workflows/publish.yaml` collects the packages, refuses any not signed by the key, builds
 the index, signs it, and publishes the result.  It runs when a project's release starts it, when
-`main` changes, and on a schedule.  Two more workflows check what the address serves every day:
+`main` changes, and on a schedule.  Two more check what the address serves, on schedules of their own:
 `channel-install.yaml` installs every package, and `published-key.yaml` imports the key.
 
 Why it works this way, and what has to be set up for it, is in

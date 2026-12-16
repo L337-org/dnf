@@ -22,8 +22,9 @@ hand.  Read this before changing `publish.yaml`, `repos.yaml`, `site/*.repo` or 
 - **The same packages give the same index, byte for byte**, because its times are the packages' build
   times.  That is how `compare-live.sh` can tell that there is nothing to publish.  A new version of
   `createrepo_c` can change the index once, which publishes the same packages again.
-- **rpm's version matters.**  Ubuntu 24.04's rpm does not see the signatures rpm 6 makes, and reports
+- **It needs rpm 6.**  Ubuntu 24.04's older rpm does not see the signatures rpm 6 makes, and reports
   those packages as unsigned.
+- **`files.txt` lists the site**, so that a file removed from it is noticed and stops being served.
 - **`publish.yaml` uses nothing from `L337-org/github-workflows`**, and every action in it is at a
   commit SHA, so nothing can change what runs near the key without a pull request here.
   `check-publishing.py` enforces it.
@@ -35,7 +36,7 @@ hand.  Read this before changing `publish.yaml`, `repos.yaml`, `site/*.repo` or 
 - **`gpgcheck` and `repo_gpgcheck` are both on**, so dnf checks each package and the index.
 - **`skip_if_unavailable` is on.**  It does not relax either check.  A repository that fails one is
   left out, with a warning, instead of stopping every other update on the system.
-- **`metadata_expire` is six hours**, where dnf's own default is two days.
+- **`metadata_expire` is shorter than dnf's default**, so that a release is offered sooner.
 
 **Accepted limitation:** GitHub's servers keep each file for up to ten minutes.  Just after a publish
 they can serve a new index with the old signature, or the reverse.  dnf then leaves this repository
@@ -45,22 +46,23 @@ out, and works again once they agree.
 
 Nothing in this repository can create or check these.
 
-1. **The `rpm-signing` environment**, allowing only the branch `main`, with the signing subkey as its
+1. **The `publish` environment**, allowing only the branch `main`, with the signing subkey as its
    secret `RPM_GPG_PRIVATE_KEY`.  An environment a workflow names that does not exist is created with
    no limit at all, so this comes before the first run.
-   [signing-key.md](signing-key.md#giving-a-project-the-subkey) exports the subkey.
+   [signing-key.md](signing-key.md#giving-a-project-the-subkey) exports the subkey.  A project's
+   environment is called `rpm-signing` and is limited to its release tags instead.
 2. **The `github-pages` environment**, allowing only `main`, since a run can be started on any branch.
 3. **The `publish-artefact` GitHub App**, installed on this repository.  Projects' releases use it to
    start `publish.yaml`.
 
 To verify the first two, each of these must list only `main`:
 
-    gh api repos/L337-org/dnf/environments/rpm-signing/deployment-branch-policies
+    gh api repos/L337-org/dnf/environments/publish/deployment-branch-policies
     gh api repos/L337-org/dnf/environments/github-pages/deployment-branch-policies
 
 and the key must be listed by the first of these, and not by the others:
 
-    gh api repos/L337-org/dnf/environments/rpm-signing/secrets
+    gh api repos/L337-org/dnf/environments/publish/secrets
     gh api repos/L337-org/dnf/actions/secrets
     gh api repos/L337-org/dnf/actions/organization-secrets
 

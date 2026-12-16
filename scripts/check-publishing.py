@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check the two rules that keep the signing key and the published packages out of others' reach.
 
-1. Every action in the publishing workflow is at a commit SHA.  The shared workflows repository is
-   no exception there, as it is elsewhere: moving its tag must not change what runs with the key.
+1. Every action in the publishing workflow is at a commit SHA, and none is from the shared workflows
+   repository, so that only a pull request here changes what runs with the key.
 2. No workflow that can be dispatched takes inputs.  Other projects' releases hold a token that can
    dispatch any workflow here with any inputs it declares.
 
@@ -17,6 +17,7 @@ from typing import Any
 import yaml
 
 PUBLISHING = "publish.yaml"
+SHARED = "l337-org/github-workflows/"
 
 
 def problems(directory: Path) -> list[str]:
@@ -47,6 +48,9 @@ def problems(directory: Path) -> list[str]:
         f"{PUBLISHING} uses {name}, which is not at a commit SHA"
         for name in used
         if not name.startswith("./") and not re.fullmatch(r"[^@\s]+@[0-9a-f]{40}", name)
+    ]
+    found += [
+        f"{PUBLISHING} uses {name}, from the shared workflows" for name in used if name.lower().startswith(SHARED)
     ]
     return found
 

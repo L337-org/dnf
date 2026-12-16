@@ -81,6 +81,19 @@ docker run --rm --interactive --volume "$here/..:/repo:ro" --volume "$work:/w" p
   expect "a site is indexed" 0 "packages holds 1 package(s)" build old
   expect "its index is signed" 0 "testing's index is signed" sign old org.secret
   expect "a site is not indexed twice" 1 "repodata already exists" build old
+  # The same packages, copied at another time, and one file more.
+  site again org packages/one testing/rc
+  touch /w/again/packages/*.rpm
+  echo extra >/w/again/extra.html
+  expect "the same packages are indexed again" 0 "packages holds 1 package(s)" build again
+  for directory in packages testing; do
+    expect "$directory's index is the same each time" 0 "" cmp "/w/old/$directory/repodata/repomd.xml" "/w/again/$directory/repodata/repomd.xml"
+  done
+  expect "a removed file changes the list of files" 1 "differ" cmp /w/old/files.txt /w/again/files.txt
+  mkdir /tmp/older
+  printf '#!/bin/sh\necho "RPM version 4.18.2"\n' >/tmp/older/rpm
+  chmod +x /tmp/older/rpm
+  expect "an rpm that may not see the signatures" 1 "this is 'RPM version 4.18.2'" env PATH="/tmp/older:$PATH" /repo/scripts/build-site.sh /w/again
   expect "an index is not signed twice" 1 "already exists" sign old org.secret
   site new org packages/one packages/two testing/next
   expect "a later site is indexed" 0 "packages holds 2 package(s)" build new
@@ -110,8 +123,14 @@ docker run --rm --interactive --volume "$here/..:/repo:ro" --volume "$work:/w" p
   expect "something that is not a key" 1 "could not be imported" sign keys garbage
   expect "the main key's secret half" 1 "treat the main key as leaked" sign keys org.main
   expect "a key users do not have" 1 "does not verify against" sign keys other.secret
-  found="$(find /tmp/tmp.* -name '*.key' 2>/dev/null || true)"
-  [ -z "$found" ] && echo "ok: no secret key is left behind" || { echo "FAILED: left behind: $found" >&2; failures=$((failures + 1)); }
+  stores="$(find /tmp -type d -path '*/signer/private-keys-v1.d')"
+  found="$(find /tmp -path '*/signer/private-keys-v1.d/*')"
+  if [ -n "$stores" ] && [ -z "$found" ]; then
+    echo "ok: no secret key is left behind"
+  else
+    echo "FAILED: secret keys were in '$stores', and left behind: '$found'" >&2
+    failures=$((failures + 1))
+  fi
 
   # What reaches users if the checks above are got past.
   cp -r /w/old /w/tampered

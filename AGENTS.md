@@ -18,8 +18,9 @@ an RPM: `packages/` for full releases and `testing/` for pre-releases, beside th
 `site/`. The packages come from the GitHub releases of the projects in `repos.yaml`, which sign
 them; this repository signs only the index.
 
-- **The signing subkey is a secret of the `rpm-signing` environment**, which only `main` may use,
-  and only the job that signs the index is given it. The main key is offline. Never ask for either.
+- **The signing subkey must be a secret of the `publish` environment**, limited to `main`, and only
+  the job that signs the index is given it. `architecture/publishing.md` says how to check that. The
+  main key is offline. Never ask for either.
 - **Nothing published is stored here.** Every publish builds the whole site again.
 - **The key's address is permanent.** Users and package tools refer to
   `https://dnf.l337.org/l337-rpm.asc`, so the file keeps that name and place.
@@ -32,7 +33,8 @@ them; this repository signs only the index.
   tests `build-site.sh`, `sign-index.sh` and `check-channel.sh` together. That one needs docker; the
   Python ones need PyYAML.
 - Python is checked with `ruff` and `mypy --strict`, at the versions in `requirements-dev.txt`.
-- No script deletes a directory, or forces a delete. One that needs an empty directory refuses a used
+- No script deletes a directory, or forces a delete, because a path that is ever wrong would take
+  something else with it. This is the maintainer's decision. One that needs an empty directory refuses a used
   one, and temporary directories are left for the system to clear. A secret written to a file is
   deleted by that file's name.
 - Bash scripts run under `set -euo pipefail` and pass `shellcheck`. Comments carry the reason for a

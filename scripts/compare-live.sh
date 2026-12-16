@@ -8,7 +8,8 @@
 # to ten minutes, because just after a publish an address can still serve the copy before it.
 #
 # It compares every file but the packages and the index files named by their own checksum: each
-# repomd.xml lists those by checksum, so when it is the same, so are they.  Needs curl.
+# repomd.xml lists those by checksum, so when it is the same, so are they.  A file that is served but
+# no longer in the site shows as a difference in files.txt, which build-site.sh makes.  Needs curl.
 
 set -euo pipefail
 

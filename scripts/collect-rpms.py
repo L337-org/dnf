@@ -13,9 +13,11 @@ Needs gh, signed in, and PyYAML.  It does not check signatures: build-site.sh do
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -28,8 +30,11 @@ PACKAGES = "packages"
 TESTING = "testing"
 # The repos.yaml key that sets each directory's window, and its default.
 WINDOWS = {PACKAGES: ("keep_last_n", 5), TESTING: ("keep_last_n_testing", 3)}
-# Far above any package here.  It bounds what one release can make a run download.
+# These bound what one release can make a run download, and for how long.
 MAX_PACKAGE_BYTES = 300 * 1024 * 1024
+MAX_DOWNLOAD_SECONDS = 300
+# What gh needs to find its sign-in, and its way to GitHub.
+GH_ENVIRONMENT = ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_TOKEN", "GITHUB_TOKEN", "HTTPS_PROXY")
 
 
 def fail(message: str) -> NoReturn:
@@ -77,7 +82,15 @@ def releases_for(repo: str) -> list[dict[str, Any]]:
         fail("gh is not on PATH, so releases cannot be listed")
     command = [gh, "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"]
     try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=120)  # noqa: S603
+        result = subprocess.run(  # noqa: S603
+            command,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            env={name: os.environ[name] for name in GH_ENVIRONMENT if name in os.environ},
+            check=False,
+            timeout=120,
+        )
     except subprocess.TimeoutExpired:
         fail(f"listing {repo}'s releases took longer than two minutes")
     if result.returncode != 0:
@@ -141,9 +154,13 @@ def download(asset: dict[str, Any], destination: Path) -> None:
         fail(f"{name} is {size} bytes, over the limit of {MAX_PACKAGE_BYTES}")
     digest = hashlib.sha256()
     received = 0
+    started = time.monotonic()
     try:
         with urllib.request.urlopen(url, timeout=60) as response, destination.open("wb") as handle:  # noqa: S310
             while chunk := response.read(1024 * 1024):
+                # The timeout above is for each read, so it does not bound them all.
+                if time.monotonic() - started > MAX_DOWNLOAD_SECONDS:
+                    fail(f"fetching {name} took longer than {MAX_DOWNLOAD_SECONDS} seconds")
                 received += len(chunk)
                 if received > size:
                     break

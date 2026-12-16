@@ -2,9 +2,13 @@
 """Tests check-publishing.py: that it passes this repository's workflows, and refuses each fault."""
 
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+# Importing the script would otherwise leave a __pycache__ in the checkout.
+sys.dont_write_bytecode = True
 
 spec = importlib.util.spec_from_file_location("check_publishing", Path(__file__).with_name("check-publishing.py"))
 assert spec and spec.loader
@@ -33,12 +37,12 @@ class Publishing(unittest.TestCase):
     def test_each_fault_is_found(self) -> None:
         """One at a time, beside a workflow without it."""
         tag = GOOD.replace(SHA, "v7")
-        shared = GOOD.replace(f"actions/checkout@{SHA}", "L337-org/github-workflows/actions/rpm-sign@v2")
+        shared = GOOD.replace("actions/checkout", "L337-org/github-workflows/actions/rpm-sign")
         called = GOOD.replace("    steps:\n      - uses", "    uses").replace(SHA, "v2")
         inputs = GOOD.replace("workflow_dispatch:", "workflow_dispatch: {inputs: {ref: {}}}")
         for files, said in (
             ({"publish": tag}, "actions/checkout@v7, which is not at a commit SHA"),
-            ({"publish": shared}, "rpm-sign@v2, which is not at a commit SHA"),
+            ({"publish": shared}, "from the shared workflows"),
             ({"publish": called}, "actions/checkout@v2, which is not at a commit SHA"),
             ({"publish": GOOD, "other": inputs}, "other.yaml takes inputs when dispatched"),
             ({"publish": GOOD, "other": "a: ["}, "other.yaml cannot be read"),

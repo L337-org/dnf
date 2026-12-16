@@ -6,12 +6,10 @@
 #
 # The directory holds l337-rpm.asc, packages/ and testing/, freshly collected and not yet indexed.
 # Nothing is indexed unless every package is signed by that key.  The index is left unsigned:
-# sign-index.sh signs it, in a job that handles no package.
+# sign-index.sh signs it, in a job that handles no package.  files.txt is added, listing the site,
+# so that compare-live.sh notices a file that has been removed.
 #
-# Needs createrepo_c, zstd, and an rpm that can read the signatures rpm 6 makes.  Ubuntu 24.04's
-# cannot, and takes those packages for unsigned.
-#
-# It deletes nothing: its small temporary directory is left for the system to clear.
+# Needs createrepo_c, zstd and rpm 6.  It deletes nothing: its small temporary directory is left for the system to clear.
 
 set -euo pipefail
 
@@ -29,12 +27,16 @@ fail() {
 for tool in createrepo_c rpm rpmkeys zstd; do
   command -v "$tool" >/dev/null || fail "$tool is not installed"
 done
+# Some older versions do not see the signatures rpm 6 makes, and take those packages for unsigned.
+version="$(rpm --version)"
+if [[ ! "$version" =~ ([0-9]+)\. ]] || ((BASH_REMATCH[1] < 6)); then
+  fail "rpm 6 or later is needed to read the packages' signatures, and this is '$version'"
+fi
 for needed in "$key" "$site/packages" "$site/testing"; do
   [ -e "$needed" ] || fail "$needed does not exist"
 done
-for directory in packages testing; do
-  [ ! -e "$site/$directory/repodata" ] ||
-    fail "$site/$directory/repodata already exists; start from a new site directory"
+for made in packages/repodata testing/repodata files.txt; do
+  [ ! -e "$site/$made" ] || fail "$site/$made already exists; start from a new site directory"
 done
 
 work="$(mktemp -d)"
@@ -75,6 +77,9 @@ for directory in packages testing; do
   [ "$indexed" = "$count" ] || fail "$directory holds $count package(s), but its index lists ${indexed:-an unreadable number}"
   echo "build-site: $directory holds $count package(s), all signed by the key"
 done
+
+listing="$(cd "$site" && find . -type f | sed 's#^\./##' | sort)"
+printf '%s\n' "$listing" >"$site/files.txt"
 
 size="$(du -sm "$site" | cut -f1)"
 ((size <= MAX_SITE_MB)) ||

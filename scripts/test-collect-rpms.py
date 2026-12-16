@@ -11,11 +11,15 @@ import importlib.util
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
 from unittest import mock
+
+# Importing the script would otherwise leave a __pycache__ in the checkout.
+sys.dont_write_bytecode = True
 
 spec = importlib.util.spec_from_file_location("collect_rpms", Path(__file__).with_name("collect-rpms.py"))
 assert spec and spec.loader
@@ -147,6 +151,18 @@ class Listing(CollectCase):
         """Gh wraps the pages in one list."""
         self.assertEqual(self.listing(stdout=json.dumps([[{"id": 1}], [{"id": 2}]])), [{"id": 1}, {"id": 2}])
 
+    def test_gh_is_given_only_what_it_needs(self) -> None:
+        """Nothing else this process holds, such as another secret."""
+        answer = subprocess.CompletedProcess([], 0, "[[]]", "")
+        held = {"PATH": "/bin", "GH_TOKEN": "t", "OTHER_SECRET": "s"}
+        with (
+            mock.patch.dict("os.environ", held, clear=True),
+            mock.patch("shutil.which", return_value="gh"),
+            mock.patch("subprocess.run", return_value=answer) as run,
+        ):
+            collect.releases_for("o/r")
+        self.assertEqual(run.call_args.kwargs["env"], {"PATH": "/bin", "GH_TOKEN": "t"})
+
     def test_each_failure_names_the_project(self) -> None:
         """And quotes what gh said."""
         self.refuses("o/r's releases failed, exit 1: HTTP 503", self.listing, 1, "", "HTTP 503\n")
@@ -176,6 +192,11 @@ class Download(CollectCase):
         self.refuses("a.rpm has the SHA-256", self.fetch, b"b package")
         with self.assertRaises(SystemExit):
             self.fetch(size=collect.MAX_PACKAGE_BYTES + 1)
+
+    def test_a_slow_download_is_given_up(self) -> None:
+        """However steadily it arrives."""
+        with mock.patch("time.monotonic", side_effect=[0, collect.MAX_DOWNLOAD_SECONDS + 1]):
+            self.refuses("a.rpm took longer than", self.fetch)
 
     def test_only_github_is_fetched_from(self) -> None:
         """The address arrives in a response, so it is not trusted."""

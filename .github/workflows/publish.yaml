@@ -3,9 +3,9 @@ name: 'Publish the site'
 # Builds https://dnf.l337.org/ from site/ and the packages on each project's GitHub releases, and
 # publishes it if that differs from what is served.
 #
-# A project's release starts this through a GitHub App whose token can start a workflow here and
-# do nothing else.  The schedule is for when that fails.  architecture/publishing.md says why it is
-# three jobs, and what each environment must allow.
+# A project's release starts this through a GitHub App, and the schedule is for when that fails.
+# architecture/publishing.md says why it is three jobs, what each environment must allow, and what
+# the App's key could do if it leaked.
 on:
   push:
     branches: [main]
@@ -92,7 +92,7 @@ jobs:
     if: needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: rpm-signing
+    environment: publish
     steps:
       - name: Check out source repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
