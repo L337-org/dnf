@@ -1,0 +1,68 @@
+name: 'Check inbound changes'
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: premerge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  key:
+    # The one file here that can harm anyone, so it is checked before it can be published.
+    runs-on: [ubuntu-latest]
+    name: The signing key is the one documented
+    # Longer than the other jobs, because the tests generate RSA keys, which is slow.
+    timeout-minutes: 15
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The key is public, of the right shape, and documented
+        run: scripts/check-key.sh
+
+      - name: That check refuses what it should
+        run: scripts/test-check-key.sh
+
+      - name: The check of the published key behaves
+        run: scripts/test-check-published-key.sh
+
+  shellcheck-run:
+    runs-on: [ubuntu-latest]
+    name: Run shellcheck
+    timeout-minutes: 5
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run shellcheck
+        run: shellcheck scripts/*.sh
+
+  repo-hygiene:
+    runs-on: [ubuntu-latest]
+    name: Repository hygiene
+    timeout-minutes: 5
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Repository conventions hold
+        uses: L337-org/github-workflows/actions/repo-hygiene@v2
+
+  action-pins:
+    runs-on: [ubuntu-latest]
+    name: Action pin check
+    timeout-minutes: 5
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Every action is pinned
+        uses: L337-org/github-workflows/actions/action-pins@v2
