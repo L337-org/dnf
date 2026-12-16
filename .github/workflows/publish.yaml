@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the tools
-        run: sudo apt-get update && sudo apt-get install -y createrepo-c python3-yaml rpm zstd
+        run: scripts/install-tools.sh createrepo-c python3-yaml rpm zstd
 
       # Here as well as on the pull request, so a key that fails it is never published.
       - name: The key is public, of the right shape, and documented

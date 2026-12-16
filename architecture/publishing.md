@@ -31,6 +31,8 @@ hand.  Read this before changing `publish.yaml`, `repos.yaml`, `site/*.repo` or 
   differ.  A fixed wait was rejected: no length is known to be enough, and it delays every publish.
 - **If `publish` fails, start a new run instead of re-running the job.**  Re-running it uploads a
   second package of the same name, and `deploy-pages` refuses to choose between them.
+- **Tools are installed by `install-tools.sh`**, which reads only Ubuntu's package lists.  The runner
+  also lists Microsoft's server, and a refusal from it would otherwise stop a publish.
 - **A failed run is posted to Slack**, including one that a project's release started.
 - **`publish.yaml` uses nothing from `L337-org/github-workflows`**, and every action in it is at a
   commit SHA, so nothing can change what runs near the key without a pull request here.
