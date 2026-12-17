@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the tools
-        run: sudo apt-get update && sudo apt-get install -y createrepo-c python3-yaml rpm zstd
+        run: scripts/install-tools.sh createrepo-c python3-yaml rpm zstd
 
       # Here as well as on the pull request, so a key that fails it is never published.
       - name: The key is public, of the right shape, and documented
@@ -120,7 +120,9 @@ jobs:
     name: Publish and check
     needs: [sign]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Has to cover three waits: wait-for-artifact.cjs, deploy-pages' own timeout, and
+    # compare-live.sh --wait.
+    timeout-minutes: 40
     permissions:
       contents: read
       pages: write
@@ -148,6 +150,13 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: build/site
+
+      # The next step looks for it once, and fails if GitHub does not list it yet.
+      - name: Wait until GitHub lists the package
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            await require('./scripts/wait-for-artifact.cjs')({ core, name: 'github-pages' })
 
       - name: Publish it
         id: deploy
