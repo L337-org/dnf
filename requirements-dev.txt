@@ -1,5 +1,5 @@
 # What the checks of scripts/*.py use, so they run the same here and in CI.
-mypy==2.4.1
-PyYAML==6.0.4
-ruff==0.17.7
-types-PyYAML==6.0.12.20261206
+mypy==2.5.0
+PyYAML==6.0.5
+ruff==0.17.8
+types-PyYAML==6.0.12.20261217
